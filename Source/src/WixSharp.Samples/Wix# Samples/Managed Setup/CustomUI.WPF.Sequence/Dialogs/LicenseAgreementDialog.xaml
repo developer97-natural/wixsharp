@@ -60,8 +60,10 @@
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             Background="White"
+            HorizontalScrollBarVisibility="Auto"
             IsReadOnly="True"
-            IsReadOnlyCaretVisible="False" />
+            IsReadOnlyCaretVisible="False"
+            VerticalScrollBarVisibility="Auto" />
         <CheckBox
             x:Name="LicenseAcceptedChecked"
             Grid.Row="1"
