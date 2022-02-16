@@ -96,14 +96,16 @@
                 <Button
                     x:Name="GoPrev"
                     Height="23"
-                    MinWidth="73">
+                    MinWidth="73"
+                    IsEnabled="False">
                     [WixUIBack]
                 </Button>
                 <Separator Width="10" Opacity="0" />
                 <Button
                     x:Name="GoNext"
                     Height="23"
-                    MinWidth="73">
+                    MinWidth="73"
+                    IsEnabled="False">
                     [WixUINext]
                 </Button>
                 <Separator Width="20" Opacity="0" />
