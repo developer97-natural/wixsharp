@@ -14,10 +14,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Setup.UI\Setup.UI.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Reference Include="WixSharp.Core">
       <HintPath>..\..\..\WixSharp.Core\bin\Debug\net8.0-windows\WixSharp.Core.dll</HintPath>
     </Reference>

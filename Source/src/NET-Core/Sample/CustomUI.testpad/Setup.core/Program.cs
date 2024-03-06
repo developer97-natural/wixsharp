@@ -4,7 +4,7 @@ using WixSharp;
 using WixToolset.Dtf.WindowsInstaller;
 using File = WixSharp.File;
 
-[assembly: InternalsVisibleTo(assemblyName: "setup.core.aot")]
+[assembly: InternalsVisibleTo(assemblyName: "Setup.core.aot")]
 var project =
     new ManagedProject("My Product",
         new Dir(@"%ProgramFiles%\My Company\My Product",
