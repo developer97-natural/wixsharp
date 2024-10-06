@@ -29,7 +29,8 @@
             HorizontalAlignment="Stretch"
             VerticalAlignment="Top"
             FontSize="12"
-            Text="{Binding UserInput, Mode=TwoWay}" />
+            Text="{Binding UserInput, Mode=TwoWay}"
+            Visibility="Collapsed" />
         <Ellipse
             Width="50"
             Height="50"
@@ -60,6 +61,16 @@
                 </EventTrigger>
             </Ellipse.Triggers>
         </Ellipse>
+        <TextBlock
+            Margin="10"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Foreground="Blue"
+            Cursor="Hand"
+            MouseLeftButtonDown="TextBlock_MouseLeftButtonDown"
+            TextDecorations="Underline">
+            View Log
+        </TextBlock>
         <StackPanel
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
@@ -89,5 +100,4 @@
             </Button>
         </StackPanel>
     </Grid>
-
 </Window>

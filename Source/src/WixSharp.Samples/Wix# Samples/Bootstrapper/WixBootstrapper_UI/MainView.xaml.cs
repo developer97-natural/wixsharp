@@ -1,20 +1,17 @@
 ﻿using System.Windows;
-#if WIX4
-using WixToolset.Bootstrapper;
-#else
-using Microsoft.Tools.WindowsInstallerXml.Bootstrapper;
-#endif
-
+using System.Windows.Interop;
 
 public partial class MainView : Window
 {
     MainViewModel viewModel;
 
-    public MainView(BootstrapperApplication bootstrapper)
+    public MainView(ManagedBA bootstrapper)
     {
         InitializeComponent();
+        var vindowHandle = new WindowInteropHelper(this).EnsureHandle();
+
         DataContext =
-        viewModel = new MainViewModel(bootstrapper);
+        viewModel = new MainViewModel(bootstrapper) { ViewHandle = vindowHandle };
     }
 
     void Install_Click(object sender, RoutedEventArgs e)
@@ -30,5 +27,10 @@ public partial class MainView : Window
     void Exit_Click(object sender, RoutedEventArgs e)
     {
         Close();
+    }
+
+    private void TextBlock_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        viewModel.ShowLog();
     }
 }
