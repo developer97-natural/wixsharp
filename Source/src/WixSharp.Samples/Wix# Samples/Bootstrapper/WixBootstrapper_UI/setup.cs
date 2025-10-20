@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using WixSharp;
 using WixSharp.Bootstrapper;
@@ -7,42 +8,72 @@ using WixSharp.CommonTasks;
 using WixToolset.Dtf.WindowsInstaller;
 using io = System.IO;
 
-public class Script
+public class Program
 {
-    //The UI implementation is based on the work of BRYANPJOHNSTON
-    //http://bryanpjohnston.com/2012/09/28/custom-wix-managed-bootstrapper-application/
+    static public void Main(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("IDE") == null)
+        {
+            BAHost.Run(args); // run as a bundle application
+        }
+        else
+        {
+            BuildScript.Run(args); // run as a bootstrapper build script
+        }
+    }
+}
 
+class BAHost
+{
+    [DllImport("kernel32.dll")]
+    static extern bool FreeConsole();
+
+    static public void Run(string[] args)
+    {
+        FreeConsole(); // closes the console window
+        var application = new ManagedBA();
+        WixToolset.BootstrapperApplicationApi.ManagedBootstrapperApplication.Run(application);
+        return;
+    }
+}
+
+public class BuildScript
+{
     // This WixSharp sample uses a simple (Hello-World style) custom BA implemented in the same assembly as the bundle builder
     // You can also use System.Reflection.Assembly.GetExecutingAssembly().Location instead of "%this%"
-
-    // Alternatively you can use a sample BA application from WiX Toolset codebase
-    // https://github.com/wixtoolset/wix/tree/develop/src/test/burn/WixToolset.WixBA
-    // bootstrapper.Application = new ManagedBootstrapperApplication(@"..\WiX4-Spike\Bundle1\WixToolset.WixBA\bin\Debug\net472\win-x86\WixToolset.WixBA.dll");
-
+    // NOTE: This sample demonstrates the new custom BA hosting model introduced in WiX5.
+    // This model requires the BA to be a self-contained executable (not a DLL). In this case the BA is built into
+    // the same executable as the bundle builder script. If you want to build the BA into a separate executable
+    // have a look at the WixBootstrapper_UI_external sample.
+    // ------
     // Note, passing BootstrapperCore.config is optional and if not provided the default BootstrapperCore.config
     // will be used. The content of the default BootstrapperCore.config can be accessed via
     // ManagedBootstrapperApplication.DefaultBootstrapperCoreConfigContent.
     //
-    // Note that the DefaultBootstrapperCoreConfigContent may not be suitable for all build and runtime scenarios.
+    // Note, that the DefaultBootstrapperCoreConfigContent may not be suitable for all build and runtime scenarios.
     // In such cases you may need to use custom BootstrapperCore.config as demonstrated below.
     // bootstrapper.Application = new ManagedBootstrapperApplication("%this%", "BootstrapperCore.config");
-
+    // ------
     // If you add any more packages, you may need to update `OnDetectPackageComplete` (i.g. to show 'install' button
     // even if one package is already installed).
+    // ------
+    // The UI implementation is based on the work of BRYANPJOHNSTON
+    // http://bryanpjohnston.com/2012/09/28/custom-wix-managed-bootstrapper-application/
 
-    static public void Main()
+    static public void Run(string[] args)
     {
-        // if you don't have WiX5 but want to experiment with it then uncomment the line below
-        // WixTools.SetWixVersion(Environment.CurrentDirectory, "5.0.0");
-        WixTools.SetWixVersion(Environment.CurrentDirectory, "4.0.0");
+        if (WixTools.GlobalWixVersion.Major < 5)
+        {
+            Console.WriteLine("This sample requires WiX5 or higher.");
+            return;
+        }
 
-        // if you want to use msi with custom managed UI then use BuildMsiWithManaged() instead of BuildMsi()
-        // You will also need to use MsiExePackage instead of MsiPackage.
+        // if you want to use msi with custom managed UI then use BuildMsiWithManagedUI()
+        // instead of BuildMsi(). You will also need to use MsiExePackage instead of MsiPackage.
         // See WixBootstrapper_MsiEmbeddedUI.csproj sample
 
         string productMsi = BuildMsi();
-        return;
-        // string productMsi = BuildMsiWithManaged();
+        //string productMsi = BuildMsiWithManagedUI();
 
         var bundle = new Bundle("My Product Bundle",
                          new MsiPackage(productMsi)
@@ -54,41 +85,10 @@ public class Script
 
         bundle.Version = new Version("1.0.0.0");
         bundle.UpgradeCode = new Guid("6f330b47-2577-43ad-9095-1861bb25889b");
-
-        if (WixTools.GlobalWixVersion.Major >= 5)
-        {
-            // this is an official WiX5 BA sample
-            // from https://github.com/wixtoolset/wix/tree/HEAD/src/test/burn/WixToolset.WixBA
-            var customBa_Wix5_Sample = @"..\WiX5-Spike\WixToolset.WixBA\output\net472\WixToolset.WixBA.exe";
-            bundle.Application = new ManagedBootstrapperApplication(customBa_Wix5_Sample);
-        }
-        else
-        {
-            bundle.Application = new ManagedBootstrapperApplication("%this%");
-        }
-
-        // bundle.DigitalSignature = new GenericSigner
-        // {
-        //     Implementation = (x) =>
-        //     {
-        //         Console.WriteLine($"Signing bootstrapper {x} (simulation)");
-        //         return 0;
-        //     }
-        // };
-
-        Compiler.VerboseOutput = true;
+        bundle.Application = new ManagedBootstrapperApplication("%this%");
+        bundle.Application.AddPayload(new Payload(bundle.GetType().Assembly.Location)); // WixSharp.dll
 
         bundle.Build("my_setup.exe");
-    }
-
-    static void EnsureCompatibleWixVersion()
-    {
-        if (WixTools.GlobalWixVersion.Major == 4)
-        {
-            WixExtension.UI.PreferredVersion = "4.0.4";
-            WixExtension.Bal.PreferredVersion = "4.0.2";
-            WixExtension.NetFx.PreferredVersion = "4.0.2";
-        }
     }
 
     static string BuildMsi()
@@ -118,23 +118,10 @@ public class Script
             MessageBox.Show("MSI session is completed", "My Product");
         };
 
-        productProj.DigitalSignature = new DigitalSignatureBootstrapper
-        {
-            PfxFilePath = "TempTestCert.pfx",
-            Password = "password123",
-            Description = "MyProductMsi",
-            TimeUrl = new Uri("http://timestamp.digicert.com")
-        };
-
-        productProj.SignAllFiles = true;
-        Compiler.SignAllFilesOptions.SupportedFileFormats = new[] { "msi", "exe" };
-        Compiler.SignAllFilesOptions.SignEmbeddedAssemblies = false;
-        Compiler.VerboseOutput = true;
-
         return productProj.BuildMsi();
     }
 
-    static string BuildMsiWithManaged()
+    static string BuildMsiWithManagedUI()
     {
         var productProj =
             new ManagedProject("My Product1",
