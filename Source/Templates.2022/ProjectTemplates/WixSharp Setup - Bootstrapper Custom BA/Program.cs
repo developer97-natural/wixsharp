@@ -8,10 +8,35 @@ namespace $safeprojectname$
     {
         static void Main()
         {
-            // If you are using WiX5 tools then your Custom BA needs to be built as a separate assembly because as WiX5 uses completely different hosting model.
-            // See this sample for WiX5 Custom BA https://github.com/oleg-shilo/wixsharp/tree/master/Source/src/WixSharp.Samples/Wix%23%20Samples/Bootstrapper/WiX5-Spike/WixToolset.WixBA
-            WixTools.SetWixVersion(Environment.CurrentDirectory, "4.0.0");
+            // Starting from version 5.0 WiX uses new BA hosting model. 
+            // Read more about it here:https://github.com/oleg-shilo/wixsharp/wiki/Wix%23-Bootstrapper-integration-notes
 
+            if (Environment.GetEnvironmentVariable("IDE") == null)
+            {
+                BAHost.Run(args); // running as a bundle application during setup
+            }
+            else
+            {
+                BuildScript.Run(args); // run as a bootstrapper build script
+            }
+        }
+
+        public class BAHost
+        {
+            [DllImport("kernel32.dll")]
+            static extern bool FreeConsole();
+
+            static public void Run(string[] args)
+            {
+                FreeConsole(); // closes the console window; alternatively compile this app as a windows application
+
+                var application = new ManagedBA();
+                WixToolset.BootstrapperApplicationApi.ManagedBootstrapperApplication.Run(application);
+            }
+        }
+
+        public class BuildScript
+        {
             string productMsi = BuildMsi();
 
             var bootstrapper =
